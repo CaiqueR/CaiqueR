@@ -1,0 +1,9 @@
+// Procura "pulos": algo que some, aparece ou muda de lugar num quadro só, sem movimento antes nem depois.
+// node tools/saltos.cjs [t0 t1]   → lista de instantes suspeitos, do pior para o menor
+const { serve, open } = require('./lib.cjs');
+(async () => { const { s, url } = await serve(async () => {}); const { b, p } = await open(url); const [t0, t1] = process.argv.slice(2).map(Number);
+  const r = await p.evaluate(({ t0, t1 }) => { const A = AST, W = 480, H = 270, B = 30, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true, alpha: false }), nx = W / B, ny = H / B, D = []; let prev; const n0 = Math.round((t0 || 0) * 60), n1 = Math.round((t1 || A.T.DUR) * 60);
+    for (let n = n0; n <= n1; n++) { c.setTransform(W / A.W, 0, 0, H / A.H, 0, 0); A.draw(c, n / 60); const d = c.getImageData(0, 0, W, H).data, m = new Float32Array(nx * ny); if (prev) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; m[(y / B | 0) * nx + (x / B | 0)] += Math.abs(d[i] - prev[i]) + Math.abs(d[i + 1] - prev[i + 1]) + Math.abs(d[i + 2] - prev[i + 2]); } for (let k = 0; k < m.length; k++) m[k] /= B * B * 3; prev = d; D.push(m); }
+    const out = []; for (let i = 3; i < D.length - 2; i++) { let worst = 0, at = 0, cnt = 0; for (let k = 0; k < nx * ny; k++) { const v = D[i][k], q = Math.max(D[i - 2][k], D[i - 1][k], D[i + 1][k], D[i + 2][k]); if (v > 2.2 * q + 2.5) { cnt++; const sc = v - 2.2 * q; if (sc > worst) { worst = sc; at = k; } } } if (cnt) out.push({ t: +((n0 + i) / 60).toFixed(3), forca: +worst.toFixed(1), blocos: cnt, x: (at % nx) * 120 + 60, y: (at / nx | 0) * 120 + 60 }); }
+    return out.sort((a, b) => b.forca - a.forca); }, { t0, t1 });
+  r.slice(0, 60).forEach(q => console.log(`${q.t.toFixed(3)}s  força ${q.forca}  blocos ${q.blocos}  perto de (${q.x}, ${q.y})`)); console.log(r.length, 'suspeitos'); await b.close(); s.close(); })();

@@ -1,0 +1,11 @@
+// Quadros soltos ou folha de contato.
+// node tools/still.cjs saida.png [--w 1920] [--cols 1] [--blur] t1 t2 ...   |   a:b:passo gera uma faixa
+const { serve, open } = require('./lib.cjs'), fs = require('fs');
+const av = process.argv.slice(2), out = av.shift(); let w = 1920, cols = 1, blur = false; const ts = [];
+while (av.length) { const a = av.shift(); if (a === '--w') w = +av.shift(); else if (a === '--cols') cols = +av.shift(); else if (a === '--blur') blur = true; else if (a.includes(':')) { const [p, q, s] = a.split(':').map(Number); for (let t = p; t <= q + 1e-6; t += s) ts.push(+t.toFixed(4)); } else ts.push(+a); }
+(async () => { const { s, url } = await serve(async (u, b) => fs.writeFileSync(out, b)); const { b, p } = await open(url);
+  const err = await p.evaluate(async ({ ts, w, cols, blur }) => { const A = AST, h = Math.round(w * 9 / 16), rows = Math.ceil(ts.length / cols), lab = ts.length > 1, gap = lab ? 6 : 0, lh = lab ? 20 : 0; const sheet = document.createElement('canvas'); sheet.width = cols * (w + gap) - gap; sheet.height = rows * (h + gap + lh) - gap; const g = sheet.getContext('2d'); g.fillStyle = '#7a1f5c'; g.fillRect(0, 0, sheet.width, sheet.height);
+    const cv = document.createElement('canvas'); cv.width = A.W; cv.height = A.H; const c = cv.getContext('2d', { willReadFrequently: true, alpha: false }); if (blur) SHUTTER.init(1); const T = [];
+    for (let i = 0; i < ts.length; i++) { const a = performance.now(); let src = cv; if (blur) { const r = SHUTTER.frame(ts[i]); c.setTransform(1, 0, 0, 1, 0, 0); c.putImageData(new ImageData(r.data, r.W, r.H), 0, 0); T.push(r.n); } else { c.setTransform(1, 0, 0, 1, 0, 0); A.draw(c, ts[i]); } const x = i % cols * (w + gap), y = (i / cols | 0) * (h + gap + lh); g.imageSmoothingQuality = 'high'; g.drawImage(src, x, y + lh, w, h); if (lab) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(ts[i].toFixed(3) + (blur ? '  n=' + T[i] : ''), x + 4, y + 15); } }
+    const blob = await new Promise(r => sheet.toBlob(r, 'image/png')); await fetch('/out', { method: 'POST', body: blob }); return T.length ? 'amostras ' + T.join(',') : 'ok'; }, { ts, w, cols, blur });
+  console.log(out, ts.length, 'quadros', err); await b.close(); s.close(); })();
